@@ -55,3 +55,4 @@ The generic Project Schedule domain is a separate optional capability reserved a
 
 The reserved `ky_project_schedule/` boundary remains unimplemented. M33 defines the aggregate, date/status/progress semantics, dependency graph, commands, read projections, Gantt compatibility gap and legacy migration gates. Do not create storage or migrate legacy state in this milestone.
 # alhambra-project
+# alhambra-project
