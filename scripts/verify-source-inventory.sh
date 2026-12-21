@@ -4,11 +4,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-expected_files=795
-actual_files="$(find . -type f ! -path './.git/*' ! -path './.github/*' ! -path './scripts/*' ! -path './README.md' ! -name 'SOURCE_PROVENANCE.md' | wc -l | tr -d ' ')"
+# The historical snapshot contains 795 files including its root README.
+# The README is checked separately below because this repository's root
+# README is also the package-family landing page.
+expected_counted_files=794
+actual_counted_files="$(find . -type f ! -path './.git/*' ! -path './.github/*' ! -path './scripts/*' ! -path './README.md' ! -name 'SOURCE_PROVENANCE.md' | wc -l | tr -d ' ')"
 
-if [[ "$actual_files" -ne "$expected_files" ]]; then
-  echo "Expected $expected_files restored source files; found $actual_files."
+if [[ "$actual_counted_files" -ne "$expected_counted_files" ]]; then
+  echo "Expected $expected_counted_files restored source files excluding root README; found $actual_counted_files."
   exit 1
 fi
 
@@ -31,4 +34,4 @@ if ! grep -q '663fe7b9af984cab5e0e21b1a44774dba757eadc' SOURCE_PROVENANCE.md; th
   exit 1
 fi
 
-echo "M36 source inventory verified: $actual_files files."
+echo "M36 source inventory verified: $actual_counted_files files plus the separately checked root README (795 total)."
