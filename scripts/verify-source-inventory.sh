@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 expected_files=795
-actual_files="$(find . -type f ! -path './.git/*' ! -path './.github/*' ! -path './scripts/*' ! -name 'README.md' ! -name 'SOURCE_PROVENANCE.md' | wc -l | tr -d ' ')"
+actual_files="$(find . -type f ! -path './.git/*' ! -path './.github/*' ! -path './scripts/*' ! -path './README.md' ! -name 'SOURCE_PROVENANCE.md' | wc -l | tr -d ' ')"
 
 if [[ "$actual_files" -ne "$expected_files" ]]; then
   echo "Expected $expected_files restored source files; found $actual_files."
