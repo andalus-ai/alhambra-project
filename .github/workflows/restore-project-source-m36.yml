@@ -1,0 +1,61 @@
+name: Restore historical Project source (M36)
+
+on:
+  push:
+    branches:
+      - restore/project-source-m36
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out destination branch
+        uses: actions/checkout@v4
+        with:
+          ref: restore/project-source-m36
+          path: destination
+          persist-credentials: true
+
+      - name: Check out pinned Alhambra source
+        uses: actions/checkout@v4
+        with:
+          repository: andalus-ai/alhambra
+          ref: 663fe7b9af984cab5e0e21b1a44774dba757eadc
+          path: source
+          persist-credentials: false
+
+      - name: Restore Project module family
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -a source/modules/project/. destination/
+          sed -i 's#../../Docs/#docs/#g; s#../README.md#README.md#g; s#../../AGENTS.md#AGENTS.md#g' destination/README.md
+          cat > destination/SOURCE_PROVENANCE.md <<'EOF'
+          # Source provenance
+
+          This repository's Project package family was restored from the historical
+          Alhambra source tree.
+
+          - Source repository: https://github.com/andalus-ai/alhambra
+          - Source commit: 663fe7b9af984cab5e0e21b1a44774dba757eadc
+          - Source path: modules/project/
+          - Restore milestone: M36
+          - Transfer method: pinned GitHub Actions checkout and path-preserving copy
+
+          The snapshot preserves package-relative paths, package-local guidance,
+          manifests, source files and tests. It does not assert that all packages
+          are independently buildable or released.
+          EOF
+          cd destination
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to restore."
+            exit 0
+          fi
+          git commit -m "chore(project): restore historical Project source family (M36)"
+          git push origin HEAD:restore/project-source-m36
