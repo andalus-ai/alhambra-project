@@ -53,7 +53,7 @@ jobs:
           cd destination
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          bash scripts/verify-source-inventory.sh
+          bash scripts/verify-source-inventory.sh ../source 663fe7b9af984cab5e0e21b1a44774dba757eadc
           git add -A
           if git diff --cached --quiet; then
             echo "No source changes to restore."
