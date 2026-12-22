@@ -22,12 +22,12 @@ This inventory describes intended ownership from the source audit; it does not a
 
 ## Documentation
 
-- [Project capability architecture and milestone index](../docs/capabilities/project/README.md)
-- [Gantt capability architecture and milestone index](../docs/capabilities/gantt/README.md)
-- [Project Schedule capability guide](../docs/capabilities/project-schedule/README.md)
-- [Project M0 inventory](../docs/PROJECT_MODULE_PLUGIN_INVENTORY_M0.md)
-- [Project M1 plugin contracts](../docs/PROJECT_PLUGIN_CONTRACTS_M1.md)
-- [Project SQLite query adapter M2.24](../docs/PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md)
+- [Project capability architecture and milestone index](docs/capabilities/projeREADME.md)
+- [Gantt capability architecture and milestone index](docs/capabilities/ganREADME.md)
+- [Project Schedule capability guide](docs/capabilities/project-scheduREADME.md)
+- [Project M0 inventory](docs/PROJECT_MODULE_PLUGIN_INVENTORY_M0.md)
+- [Project M1 plugin contracts](docs/PROJECT_PLUGIN_CONTRACTS_M1.md)
+- [Project SQLite query adapter M2.24](docs/PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md)
 
 ## Dependency and migration rules
 
@@ -39,20 +39,18 @@ This inventory describes intended ownership from the source audit; it does not a
 - Trace imports, public exports, route/provider consumers and persisted formats before moving or deleting legacy code.
 - Prefer explicit adapters and deprecation windows over breaking public APIs or silently rewriting persisted data.
 
-Run package checks from each package's own directory in the resolved Flutter workspace. See [repository module catalog](../README.md) and [repository-wide guidance](../../AGENTS.md).
+Run package checks from each package's own directory in the resolved Flutter workspace. See [repository module catalog](README.md) and [repository-wide guidance](AGENTS.md).
 
 
 ## Schedule capability ownership (M32)
 
-The generic Project Schedule domain is a separate optional capability reserved as `ky_project_schedule`; Project Management remains portfolio/lifecycle/governance, Construction retains vertical-specific schedule semantics, and Gantt remains a host-adapted visualization/intent consumer. Do not add task persistence to portfolio snapshots or make Gantt depend on either domain implementation. See [M32 ownership decision](../docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
+The generic Project Schedule domain is a separate optional capability reserved as `ky_project_schedule`; Project Management remains portfolio/lifecycle/governance, Construction retains vertical-specific schedule semantics, and Gantt remains a host-adapted visualization/intent consumer. Do not add task persistence to portfolio snapshots or make Gantt depend on either domain implementation. See [M32 ownership decision](docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md).
 
 
 ## Generic Project Schedule design M33
 
-- [M33 domain design](../docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md)
-- [M32 ownership decision](../docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md)
-- [Schedule capability documentation](../docs/capabilities/project-schedule/README.md)
+- [M33 domain design](docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md)
+- [M32 ownership decision](docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md)
+- [Schedule capability documentation](docs/capabilities/project-scheduREADME.md)
 
 The reserved `ky_project_schedule/` boundary remains unimplemented. M33 defines the aggregate, date/status/progress semantics, dependency graph, commands, read projections, Gantt compatibility gap and legacy migration gates. Do not create storage or migrate legacy state in this milestone.
-# alhambra-project
-# alhambra-project
