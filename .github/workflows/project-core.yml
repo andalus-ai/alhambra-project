@@ -1,0 +1,35 @@
+name: Project Core (pure Dart)
+
+on:
+  push:
+    paths:
+      - "ky_project_core/**"
+      - ".github/workflows/project-core.yml"
+  pull_request:
+    paths:
+      - "ky_project_core/**"
+      - ".github/workflows/project-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  project-core:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ky_project_core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Resolve dependencies
+        run: dart pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: dart analyze
+      - name: Test
+        run: dart test
