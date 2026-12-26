@@ -10,7 +10,9 @@ final class ProjectMemberReference {
   }) : principalId = _normalizePrincipalId(principalId) {
     final allocation = allocationPercent;
     if (allocation != null &&
-        (!allocation.isFinite || allocation < 0 || allocation > 100)) {
+        (!allocation.isFinite ||
+            allocation < 0 ||
+            allocation > 100)) {
       throw ArgumentError.value(
         allocation,
         'allocationPercent',
