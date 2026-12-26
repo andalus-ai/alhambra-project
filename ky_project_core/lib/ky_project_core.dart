@@ -4,6 +4,8 @@
 /// adapters, identity records, authorization rules or plugin lifecycle.
 library;
 
+export 'src/project_calendar_date.dart';
+export 'src/project_calendar_date_range.dart';
 export 'src/project_date_range.dart';
 export 'src/project_id.dart';
 export 'src/project_member_reference.dart';
