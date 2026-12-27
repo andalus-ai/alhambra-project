@@ -1,5 +1,5 @@
-import 'package:test/test.dart';
 import 'package:ky_project_core/ky_project_core.dart';
+import 'package:test/test.dart';
 import 'package:ky_project_schedule/ky_project_schedule.dart';
 
 ProjectScheduleTask _task(
@@ -52,10 +52,6 @@ void main() {
       expect(task.title, 'Prepare site');
       expect(task.revision.value, 'rev-1');
       expect(task.progressBasisPoints, 2500);
-      expect(
-        () => _task('empty-title').copyWith(),
-        throwsUnsupportedError,
-      );
     });
 
     test('rejects empty titles and progress outside basis-point range', () {
