@@ -30,7 +30,7 @@ final class ProjectCalendarDate implements Comparable<ProjectCalendarDate> {
   /// rejected rather than silently normalized.
   factory ProjectCalendarDate.parse(String value) {
     final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
-    if (match == null) {
+    if (match == null || match.end != value.length) {
       throw FormatException('Expected date in YYYY-MM-DD format', value);
     }
     try {
@@ -84,7 +84,8 @@ final class ProjectCalendarDate implements Comparable<ProjectCalendarDate> {
 
   int get _dayOrdinal {
     final previousYear = year - 1;
-    final daysBeforeYear = 365 * previousYear +
+    final daysBeforeYear =
+        365 * previousYear +
         previousYear ~/ 4 -
         previousYear ~/ 100 +
         previousYear ~/ 400;
@@ -130,6 +131,10 @@ final class ProjectCalendarDate implements Comparable<ProjectCalendarDate> {
   int get hashCode => Object.hash(year, month, day);
 
   @override
-  String toString() =>
-      '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
+  String toString() {
+    final paddedYear = year.toString().padLeft(4, '0');
+    final paddedMonth = month.toString().padLeft(2, '0');
+    final paddedDay = day.toString().padLeft(2, '0');
+    return '$paddedYear-$paddedMonth-$paddedDay';
+  }
 }
