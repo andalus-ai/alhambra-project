@@ -66,7 +66,9 @@ final class ProjectSchedule {
           throw ArgumentError('Schedule task hierarchy contains a cycle');
         }
         final parentId = taskById[currentId]!.parentTaskId;
-        if (parentId == null) break;
+        if (parentId == null) {
+          break;
+        }
         currentId = parentId;
       }
     }
@@ -108,7 +110,9 @@ final class ProjectSchedule {
       for (final successor in successors[current]!) {
         final remaining = inDegree[successor]! - 1;
         inDegree[successor] = remaining;
-        if (remaining == 0) ready.add(successor);
+        if (remaining == 0) {
+          ready.add(successor);
+        }
       }
     }
 
