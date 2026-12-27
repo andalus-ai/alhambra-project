@@ -60,15 +60,14 @@ final class ProjectSchedule {
 
     for (final task in tasks) {
       final visited = <ProjectScheduleTaskId>{};
-      ProjectScheduleTask? current = task;
-      while (current?.parentTaskId != null) {
-        if (!visited.add(current!.id)) {
+      var currentId = task.id;
+      while (true) {
+        if (!visited.add(currentId)) {
           throw ArgumentError('Schedule task hierarchy contains a cycle');
         }
-        current = taskById[current.parentTaskId];
-      }
-      if (current != null && !visited.add(current.id)) {
-        throw ArgumentError('Schedule task hierarchy contains a cycle');
+        final parentId = taskById[currentId]!.parentTaskId;
+        if (parentId == null) break;
+        currentId = parentId;
       }
     }
   }
