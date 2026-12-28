@@ -8,7 +8,7 @@ This directory contains multiple independently evolving project-related packages
 |---|---|---|
 | `ky_project_core/` | Framework-neutral project identifiers and shared value contracts | Shared by project feature packages |
 | `ky_project_management/` | Project portfolio, lifecycle, governance and custom attributes | Optional host-composed capability |
-| `ky_project_schedule/` | Reserved owner of generic executable Project schedules (aggregate and command contracts); not yet implemented | Future optional capability; M33 design complete, M34 pure-Dart implementation gate |
+| `ky_project_schedule/` | Generic Project schedule domain: immutable schedule/task values, progress/status, assignee references, hierarchy and multi-edge dependency invariants | Optional pure-Dart capability; M40 domain foundation only, no commands or persistence yet |
 | `ky_project_sqlite/` | Optional SQLite adapter over the shared `alhambra_data.Database` contract | Host-selected; never required by remote/API hosts |
 | `ky_project/` | Transitional project feature facade and legacy UI | Compatibility/feature facade; inspect public API before use |
 | `ky_gantt/` | Schedule timeline and planning interactions | Optional; requires host schedule ports |
@@ -22,12 +22,10 @@ This inventory describes intended ownership from the source audit; it does not a
 
 ## Documentation
 
-- [Project capability architecture and milestone index](docs/capabilities/projeREADME.md)
-- [Gantt capability architecture and milestone index](docs/capabilities/ganREADME.md)
-- [Project Schedule capability guide](docs/capabilities/project-scheduREADME.md)
-- [Project M0 inventory](docs/PROJECT_MODULE_PLUGIN_INVENTORY_M0.md)
-- [Project M1 plugin contracts](docs/PROJECT_PLUGIN_CONTRACTS_M1.md)
-- [Project SQLite query adapter M2.24](docs/PROJECT_SQLITE_QUERY_ADAPTER_M2_24.md)
+- [Project package boundary audit M37](docs/PROJECT_PACKAGE_BOUNDARY_AUDIT_M37.md)
+- [Project Core pure-Dart boundary M38](docs/PROJECT_CORE_PURE_DART_M38.md)
+- [Project calendar date value M39](docs/PROJECT_CALENDAR_DATE_M39.md)
+- [Project Schedule domain foundation M40](docs/PROJECT_SCHEDULE_DOMAIN_FOUNDATION_M40.md)
 
 ## Dependency and migration rules
 
