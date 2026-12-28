@@ -47,15 +47,22 @@ void main() {
         ' 2026-02-03',
         '2026-02-30',
         '2026/02/03',
+        '2026-02-03\n',
       ]) {
         expect(() => ProjectCalendarDate.parse(value), throwsFormatException);
       }
     });
 
-    test('converts legacy DateTime using its calendar fields without timezone conversion', () {
-      final local = DateTime(2026, 7, 9, 23, 45);
-      expect(ProjectCalendarDate.fromDateTime(local).toString(), '2026-07-09');
-    });
+    test(
+      'converts legacy DateTime using its calendar fields without timezone conversion',
+      () {
+        final local = DateTime(2026, 7, 9, 23, 45);
+        expect(
+          ProjectCalendarDate.fromDateTime(local).toString(),
+          '2026-07-09',
+        );
+      },
+    );
 
     test('computes signed day distances across month and year boundaries', () {
       final before = ProjectCalendarDate(year: 2026, month: 12, day: 31);
@@ -83,17 +90,20 @@ void main() {
     final start = ProjectCalendarDate(year: 2026, month: 1, day: 10);
     final end = ProjectCalendarDate(year: 2026, month: 1, day: 15);
 
-    test('is inclusive and counts day boundaries separately from day count', () {
-      final range = ProjectCalendarDateRange(start: start, end: end);
-      expect(range.elapsedDays, 5);
-      expect(range.dayCount, 6);
-      expect(range.contains(start), isTrue);
-      expect(range.contains(end), isTrue);
-      expect(
-        range.contains(ProjectCalendarDate(year: 2026, month: 1, day: 16)),
-        isFalse,
-      );
-    });
+    test(
+      'is inclusive and counts day boundaries separately from day count',
+      () {
+        final range = ProjectCalendarDateRange(start: start, end: end);
+        expect(range.elapsedDays, 5);
+        expect(range.dayCount, 6);
+        expect(range.contains(start), isTrue);
+        expect(range.contains(end), isTrue);
+        expect(
+          range.contains(ProjectCalendarDate(year: 2026, month: 1, day: 16)),
+          isFalse,
+        );
+      },
+    );
 
     test('supports a one-day milestone range', () {
       final range = ProjectCalendarDateRange(start: start, end: start);
