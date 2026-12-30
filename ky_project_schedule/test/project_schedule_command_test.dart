@@ -128,19 +128,19 @@ void main() {
     test('models applied, replayed, conflicts, missing and failure outcomes',
         () {
       final f = fixture();
-      const applied = ProjectScheduleCommandApplied(
+      final applied = ProjectScheduleCommandApplied(
         scheduleRevision: ProjectScheduleRevision('schedule-r2'),
         taskRevision: ProjectScheduleTaskRevision('task-r2'),
       );
-      const replayed = ProjectScheduleCommandApplied(
+      final replayed = ProjectScheduleCommandApplied(
         scheduleRevision: ProjectScheduleRevision('schedule-r2'),
         replayed: true,
       );
       final conflict = ProjectScheduleCommandRevisionConflict(
         expectedScheduleRevision: f.scheduleRevision,
-        actualScheduleRevision: const ProjectScheduleRevision('schedule-r2'),
+        actualScheduleRevision: ProjectScheduleRevision('schedule-r2'),
         expectedTaskRevision: f.taskRevision,
-        actualTaskRevision: const ProjectScheduleTaskRevision('task-r2'),
+        actualTaskRevision: ProjectScheduleTaskRevision('task-r2'),
       );
       const notFound = ProjectScheduleCommandNotFound();
       const duplicateKey = ProjectScheduleCommandIdempotencyConflict();
