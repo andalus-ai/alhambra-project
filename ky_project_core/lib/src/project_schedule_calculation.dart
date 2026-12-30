@@ -243,7 +243,6 @@ final class ProjectScheduleCalculator {
         inDegree[next] = degree;
         if (degree == 0) {
           ready.add(next);
-          ready.sort((a, b) => a.value.compareTo(b.value));
         }
       }
     }
