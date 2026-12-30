@@ -39,9 +39,10 @@ or server dependency.
 - M43: versioned deterministic canonical command representation. The host
   retains ownership of hashing, authenticated scope and transaction execution.
 
-No command handler, persistence adapter, transport, serialization format or
-host composition is included. No legacy data is migrated and no Gantt write
-integration is enabled.
+No command handler, persistence adapter, transport/wire serialization format
+or host composition is included. M43 defines only the canonical command
+representation used for host-side idempotency comparison. No legacy data is
+migrated and no Gantt write integration is enabled.
 
 ## Host contract rules
 
