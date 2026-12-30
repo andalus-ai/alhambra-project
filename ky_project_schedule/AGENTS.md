@@ -1,6 +1,6 @@
 # Project Schedule package rules
 
-- Follow the M33 domain design and M40–M42 decisions in `docs/`.
+- Follow the M33 domain design and M40–M43 decisions in `docs/`.
 - Keep this package pure Dart and storage-neutral. Depend only on
   `ky_project_core` unless a separately reviewed contract requires otherwise.
 - Reuse `ProjectId` and `ProjectCalendarDate`; do not create parallel Project
@@ -15,6 +15,9 @@
   sort deterministically with task ID as final tie-breaker.
 - Command adapters derive scope from authenticated host context, compare
   expected revisions and canonicalize typed commands for idempotency.
+- Canonical command format changes require an explicit version change and a
+  host compatibility plan. Command and idempotency IDs identify attempts and
+  are excluded from semantic command canonicalization.
 - Commit revision checks, idempotency records, aggregate changes and
   audit/outbox intent atomically in the host transaction.
 - Never treat command IDs, idempotency keys or revisions as authorization.
