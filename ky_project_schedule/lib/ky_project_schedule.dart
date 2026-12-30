@@ -4,6 +4,7 @@ library;
 export 'src/project_schedule.dart';
 export 'src/project_schedule_assignee_reference.dart';
 export 'src/project_schedule_command.dart';
+export 'src/project_schedule_command_canonicalizer.dart';
 export 'src/project_schedule_command_identity.dart';
 export 'src/project_schedule_command_port.dart';
 export 'src/project_schedule_command_result.dart';
