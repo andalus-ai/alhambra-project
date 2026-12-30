@@ -208,7 +208,6 @@ final class ProjectScheduleCalculator {
       order,
       schedule.dependencies,
       calculations,
-      durations,
     );
     return ProjectScheduleCalculation(
       projectStartDate: input.projectStartDate,
@@ -258,7 +257,6 @@ final class ProjectScheduleCalculator {
     List<ProjectScheduleTaskId> order,
     List<ProjectScheduleDependency> dependencies,
     Map<ProjectScheduleTaskId, ProjectScheduleTaskCalculation> values,
-    Map<ProjectScheduleTaskId, int> durations,
   ) {
     final critical = values.values
         .where((value) => value.isCritical)
