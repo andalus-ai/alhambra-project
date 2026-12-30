@@ -149,7 +149,7 @@ void main() {
           type: ProjectScheduleDependencyType.startToStart,
           lagDays: -2,
         ),
-        const ProjectScheduleDependency(
+        ProjectScheduleDependency(
           predecessorId: b,
           successorId: c,
           type: ProjectScheduleDependencyType.finishToFinish,
@@ -175,7 +175,7 @@ void main() {
     test('prevents deleting tasks still referenced by relationships', () {
       final value = schedule(
         dependencies: [
-          const ProjectScheduleDependency(predecessorId: a, successorId: b),
+          ProjectScheduleDependency(predecessorId: a, successorId: b),
         ],
       );
       expect(() => value.removeTask(a), throwsArgumentError);
