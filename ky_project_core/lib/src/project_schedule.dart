@@ -175,23 +175,37 @@ final class ProjectSchedule {
     Iterable<ProjectScheduleTaskId> ids,
     Map<ProjectScheduleTaskId, List<ProjectScheduleTaskId>> adjacency,
   ) {
-    final visiting = <ProjectScheduleTaskId>{};
-    final visited = <ProjectScheduleTaskId>{};
-
-    void visit(ProjectScheduleTaskId id) {
-      if (visited.contains(id)) return;
-      if (!visiting.add(id)) {
-        throw ArgumentError.value(id, 'dependencies', 'dependency graph contains a cycle');
+    final inDegree = <ProjectScheduleTaskId, int>{
+      for (final id in ids) id: 0,
+    };
+    for (final successors in adjacency.values) {
+      for (final successor in successors) {
+        inDegree[successor] = inDegree[successor]! + 1;
       }
-      for (final next in adjacency[id] ?? const <ProjectScheduleTaskId>[]) {
-        visit(next);
-      }
-      visiting.remove(id);
-      visited.add(id);
     }
 
-    for (final id in ids) {
-      visit(id);
+    final ready = <ProjectScheduleTaskId>[
+      for (final entry in inDegree.entries)
+        if (entry.value == 0) entry.key,
+    ];
+    var visitedCount = 0;
+    var cursor = 0;
+    while (cursor < ready.length) {
+      final id = ready[cursor++];
+      visitedCount++;
+      for (final successor in adjacency[id] ?? const <ProjectScheduleTaskId>[]) {
+        final remaining = inDegree[successor]! - 1;
+        inDegree[successor] = remaining;
+        if (remaining == 0) ready.add(successor);
+      }
+    }
+
+    if (visitedCount != inDegree.length) {
+      throw ArgumentError.value(
+        dependencies,
+        'dependencies',
+        'dependency graph contains a cycle',
+      );
     }
   }
 
