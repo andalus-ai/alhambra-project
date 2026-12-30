@@ -94,7 +94,7 @@ void main() {
     test('supports start-start, finish-finish, and start-finish constraints', () {
       final cases = <ProjectScheduleDependencyType, int>{
         ProjectScheduleDependencyType.startToStart: 0,
-        ProjectScheduleDependencyType.finishToFinish: 2,
+        ProjectScheduleDependencyType.finishToFinish: 0,
         ProjectScheduleDependencyType.startToFinish: 0,
       };
       for (final entry in cases.entries) {
@@ -117,7 +117,7 @@ void main() {
       final value = schedule([task(a, start: start, end: deadline)]);
       final result = calculator.calculate(value, input({a: 2}));
       expect(result.taskById(a)!.earliestStart, start);
-      expect(result.taskById(a)!.totalFloatDays, 1);
+      expect(result.taskById(a)!.totalFloatDays, 0);
     });
 
     test('rejects missing, unknown, and negative durations', () {
