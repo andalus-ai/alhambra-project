@@ -10,7 +10,7 @@ not be treated as one monolithic plugin.
 |---|---|---|
 | `ky_project_core/` | Framework-neutral project identifiers and shared value contracts | Shared by project feature packages |
 | `ky_project_management/` | Project portfolio, lifecycle, governance and custom attributes | Optional host-composed capability |
-| `ky_project_schedule/` | Generic schedule domain, task/dependency invariants and storage-neutral read contracts | Optional pure-Dart capability |
+| `ky_project_schedule/` | Generic schedule domain, task/dependency invariants, read and command contracts | Optional pure-Dart capability |
 | `ky_project_sqlite/` | Optional SQLite adapter over the shared `alhambra_data.Database` contract | Host-selected; never required by remote/API hosts |
 | `ky_project/` | Transitional project feature facade and legacy UI | Compatibility/feature facade; inspect public API before use |
 | `ky_gantt/` | Schedule timeline and planning interactions | Optional; consumes host-adapted schedule read/write contracts |
@@ -30,6 +30,7 @@ assert that every package is independently buildable, plugin-ready or released.
 - [Project calendar date value M39](docs/PROJECT_CALENDAR_DATE_M39.md)
 - [Project Schedule domain foundation M40](docs/PROJECT_SCHEDULE_DOMAIN_FOUNDATION_M40.md)
 - [Project Schedule read contracts M41](docs/PROJECT_SCHEDULE_READ_CONTRACTS_M41.md)
+- [Project Schedule command contracts M42](docs/PROJECT_SCHEDULE_COMMAND_CONTRACTS_M42.md)
 
 ## Dependency and migration rules
 
@@ -50,6 +51,7 @@ host-adapted visualization/intent consumer. See
 [the M32 ownership decision](docs/PROJECT_SCHEDULE_OWNERSHIP_DECISION_M32.md)
 and [the M33 domain design](docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md).
 
-M40 implements the pure-Dart domain foundation. M41 adds read projections and
-storage-neutral read contracts. Neither milestone adds persistence, host
-authorization, command handling or legacy migration.
+M40 implements the pure-Dart domain foundation, M41 adds read projections and
+storage-neutral read contracts, and M42 adds typed mutation contracts. These
+milestones do not add persistence, host authorization, command execution or
+legacy migration.
