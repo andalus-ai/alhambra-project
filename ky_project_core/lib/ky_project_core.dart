@@ -13,3 +13,4 @@ export 'src/project_status.dart';
 export 'src/project_schedule_task.dart';
 export 'src/project_schedule_dependency.dart';
 export 'src/project_schedule.dart';
+export 'src/project_schedule_calculation.dart';
