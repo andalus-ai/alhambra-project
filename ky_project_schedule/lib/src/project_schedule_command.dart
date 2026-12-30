@@ -1,7 +1,9 @@
 import 'package:ky_project_core/ky_project_core.dart';
 
+import 'project_schedule_command_identity.dart';
 import 'project_schedule_dependency.dart';
 import 'project_schedule_id.dart';
+import 'project_schedule_task.dart';
 
 /// Common metadata for a schedule mutation.
 ///
@@ -24,8 +26,7 @@ sealed class ProjectScheduleCommand {
 }
 
 /// Changes task progress using integer basis points (0–10,000).
-final class SetProjectScheduleTaskProgress
-    extends ProjectScheduleCommand {
+final class SetProjectScheduleTaskProgress extends ProjectScheduleCommand {
   SetProjectScheduleTaskProgress({
     required super.commandId,
     required super.idempotencyKey,
@@ -69,6 +70,7 @@ final class SetProjectScheduleTaskStatus extends ProjectScheduleCommand {
 }
 
 /// Replaces a task's planned date pair; both dates must be present or absent.
+/// The host validates milestone-specific rules against the stored task kind.
 final class SetProjectScheduleTaskDates extends ProjectScheduleCommand {
   SetProjectScheduleTaskDates({
     required super.commandId,
@@ -81,18 +83,15 @@ final class SetProjectScheduleTaskDates extends ProjectScheduleCommand {
     required this.plannedStart,
     required this.plannedFinish,
   }) {
-    if ((plannedStart == null) != (plannedFinish == null)) {
+    final start = plannedStart;
+    final finish = plannedFinish;
+    if ((start == null) != (finish == null)) {
       throw ArgumentError(
         'plannedStart and plannedFinish must both be set or both be absent',
       );
     }
-    if (plannedStart != null && plannedFinish! < plannedStart!) {
+    if (start != null && finish != null && finish < start) {
       throw ArgumentError('plannedFinish must not precede plannedStart');
-    }
-    if (plannedStart != null && plannedFinish != null &&
-        plannedStart != plannedFinish &&
-        isMilestone) {
-      throw ArgumentError('A milestone must have one planned date');
     }
   }
 
@@ -100,12 +99,6 @@ final class SetProjectScheduleTaskDates extends ProjectScheduleCommand {
   final ProjectScheduleTaskRevision expectedTaskRevision;
   final ProjectCalendarDate? plannedStart;
   final ProjectCalendarDate? plannedFinish;
-
-  /// The host checks the stored task kind before applying this command.
-  ///
-  /// A date command cannot safely declare task kind without loading the
-  /// authoritative aggregate, so milestone validation remains host-enforced.
-  bool get isMilestone => false;
 }
 
 /// Adds a finish-to-start dependency edge after aggregate graph validation.
