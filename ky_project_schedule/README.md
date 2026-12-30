@@ -1,11 +1,11 @@
 # ky_project_schedule
 
-Pure-Dart domain and read-contract foundation for generic executable Project schedules.
+Pure-Dart domain, read-contract and command-contract foundation for generic Project schedules.
 
 ## Ownership
 
 This package owns the generic schedule aggregate and its invariants, plus
-storage-neutral read projections and query/port contracts:
+storage-neutral read projections, bounded queries and typed command contracts:
 
 - schedule/task identity and opaque host revision tokens;
 - task content, task/milestone kind, planned Project-calendar dates;
@@ -13,7 +13,9 @@ storage-neutral read projections and query/port contracts:
 - opaque references to externally owned principals/resources;
 - multi-edge finish-to-start dependencies and optional task hierarchy;
 - immutable schedule/task read projections and bounded task filters;
-- explicit found/not-found/failure outcomes and a read-port interface.
+- explicit read outcomes and a storage-neutral read port;
+- typed schedule mutation commands, optimistic concurrency outcomes,
+  idempotency identity and a storage-neutral command port.
 
 It does not own Project portfolio/governance, Scrumboard boards or sprints,
 Construction execution semantics, time tracking, identity records, authorization,
@@ -30,17 +32,25 @@ or server dependency.
 - M40: immutable domain values and aggregate invariant validation.
 - M41: immutable read projections, bounded filters, deterministic ordering
   requirements, explicit read outcomes and the storage-neutral read port.
+- M42: typed task/dependency mutation commands, opaque optimistic revisions,
+  idempotency identity, explicit command outcomes and command port.
 
-Command envelopes, persistence adapters, serialization formats and host
-composition remain separate milestones. No legacy data is migrated and no
-Gantt write integration is enabled.
+No command handler, persistence adapter, transport, serialization format or
+host composition is included. No legacy data is migrated and no Gantt write
+integration is enabled.
 
-## Read contract rules
+## Host contract rules
 
-Adapters must enforce authenticated tenant/workspace/principal scope outside
-caller-supplied identifiers, filter before applying limits, use task ID as a
-stable final sort tie-breaker, and map backend exceptions to stable failure
-codes. A not-found result must not reveal records outside the caller's scope.
+Read and command adapters must enforce authenticated tenant/workspace/principal
+scope independently of caller-supplied identifiers. Read adapters filter
+before limiting and sort deterministically with task ID as the final tie-breaker.
+
+Command adapters must compare expected revisions, canonicalize command content,
+scope idempotency keys to authenticated host scope and atomically commit the
+revision check, idempotency record, aggregate mutation and audit/outbox intent.
+Same-key/same-command retries return the original committed outcome; reuse with
+different content returns an idempotency conflict. Revisions and idempotency
+keys are never authorization credentials.
 
 ## Validation
 
