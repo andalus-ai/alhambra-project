@@ -1,6 +1,6 @@
 # ky_project_schedule
 
-Pure-Dart domain foundation for generic executable Project schedules.
+Pure-Dart domain and application contracts for generic executable Project schedules.
 
 ## Ownership
 
@@ -10,12 +10,13 @@ This package owns the generic schedule aggregate and its invariants:
 - task content, task/milestone kind, planned Project-calendar dates;
 - lifecycle status, integer progress basis points and planning priority;
 - opaque references to externally owned principals/resources;
-- multi-edge finish-to-start dependencies and optional task hierarchy;
+- multi-edge dependencies and optional task hierarchy;
 - validation of duplicate identities, dangling references and graph cycles.
 
-It does not own Project portfolio/governance, Scrumboard boards or sprints,
-Construction execution semantics, time tracking, identity records, authorization,
-persistence, transport, audit/outbox, or Gantt presentation.
+It also defines storage-neutral read and command ports. It does not own Project
+portfolio/governance, Scrumboard boards or sprints, Construction execution
+semantics, time tracking, identity records, authorization, persistence,
+transport, audit/outbox, or Gantt presentation.
 
 ## Dependencies
 
@@ -25,10 +26,12 @@ or server dependency.
 
 ## Current milestone
 
-M40 provides immutable domain values and aggregate invariant validation only.
-Command envelopes, read ports, host adapters, serialization formats and
-persistence are deliberately deferred to later milestones. No legacy data is
-migrated and no Gantt write integration is enabled.
+M40 provides immutable schedule domain values. M42 adds command envelopes,
+revision-aware mutation contracts, explicit command outcomes and read/command
+ports. Host adapters remain responsible for authenticated scope, authorization,
+transactional persistence, revision allocation, idempotency retention and
+audit/outbox coupling. No database adapter, transport serialization, legacy
+data migration or Gantt write integration is included.
 
 ## Validation
 
