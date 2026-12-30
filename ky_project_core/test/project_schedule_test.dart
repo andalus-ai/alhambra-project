@@ -112,9 +112,10 @@ void main() {
     });
 
     test('rejects missing, self-referential, duplicate and cyclic dependencies', () {
+      final missing = ProjectScheduleTaskId('missing');
       expect(
         () => schedule(dependencies: [
-          const ProjectScheduleDependency(predecessorId: a, successorId: ProjectScheduleTaskId('missing')),
+          ProjectScheduleDependency(predecessorId: a, successorId: missing),
         ]),
         throwsArgumentError,
       );
@@ -142,7 +143,7 @@ void main() {
 
     test('supports all dependency types and signed lag values', () {
       final value = schedule(dependencies: [
-        const ProjectScheduleDependency(
+        ProjectScheduleDependency(
           predecessorId: a,
           successorId: b,
           type: ProjectScheduleDependencyType.startToStart,
