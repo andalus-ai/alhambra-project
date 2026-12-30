@@ -1,17 +1,19 @@
 # ky_project_schedule
 
-Pure-Dart domain foundation for generic executable Project schedules.
+Pure-Dart domain and read-contract foundation for generic executable Project schedules.
 
 ## Ownership
 
-This package owns the generic schedule aggregate and its invariants:
+This package owns the generic schedule aggregate and its invariants, plus
+storage-neutral read projections and query/port contracts:
 
 - schedule/task identity and opaque host revision tokens;
 - task content, task/milestone kind, planned Project-calendar dates;
 - lifecycle status, integer progress basis points and planning priority;
 - opaque references to externally owned principals/resources;
 - multi-edge finish-to-start dependencies and optional task hierarchy;
-- validation of duplicate identities, dangling references and graph cycles.
+- immutable schedule/task read projections and bounded task filters;
+- explicit found/not-found/failure outcomes and a read-port interface.
 
 It does not own Project portfolio/governance, Scrumboard boards or sprints,
 Construction execution semantics, time tracking, identity records, authorization,
@@ -23,12 +25,22 @@ The package depends only on `ky_project_core` for canonical `ProjectId` and
 `ProjectCalendarDate`. It has no Flutter, Riverpod, Gantt, database, networking
 or server dependency.
 
-## Current milestone
+## Milestones
 
-M40 provides immutable domain values and aggregate invariant validation only.
-Command envelopes, read ports, host adapters, serialization formats and
-persistence are deliberately deferred to later milestones. No legacy data is
-migrated and no Gantt write integration is enabled.
+- M40: immutable domain values and aggregate invariant validation.
+- M41: immutable read projections, bounded filters, deterministic ordering
+  requirements, explicit read outcomes and the storage-neutral read port.
+
+Command envelopes, persistence adapters, serialization formats and host
+composition remain separate milestones. No legacy data is migrated and no
+Gantt write integration is enabled.
+
+## Read contract rules
+
+Adapters must enforce authenticated tenant/workspace/principal scope outside
+caller-supplied identifiers, filter before applying limits, use task ID as a
+stable final sort tie-breaker, and map backend exceptions to stable failure
+codes. A not-found result must not reveal records outside the caller's scope.
 
 ## Validation
 
