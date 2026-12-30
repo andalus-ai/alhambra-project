@@ -15,7 +15,9 @@ storage-neutral read projections, bounded queries and typed command contracts:
 - immutable schedule/task read projections and bounded task filters;
 - explicit read outcomes and a storage-neutral read port;
 - typed schedule mutation commands, optimistic concurrency outcomes,
-  idempotency identity and a storage-neutral command port.
+  idempotency identity and a storage-neutral command port;
+- deterministic versioned canonical command representation for host-side
+  idempotency comparison.
 
 It does not own Project portfolio/governance, Scrumboard boards or sprints,
 Construction execution semantics, time tracking, identity records, authorization,
@@ -34,6 +36,8 @@ or server dependency.
   requirements, explicit read outcomes and the storage-neutral read port.
 - M42: typed task/dependency mutation commands, opaque optimistic revisions,
   idempotency identity, explicit command outcomes and command port.
+- M43: versioned deterministic canonical command representation. The host
+  retains ownership of hashing, authenticated scope and transaction execution.
 
 No command handler, persistence adapter, transport, serialization format or
 host composition is included. No legacy data is migrated and no Gantt write
@@ -51,6 +55,11 @@ revision check, idempotency record, aggregate mutation and audit/outbox intent.
 Same-key/same-command retries return the original committed outcome; reuse with
 different content returns an idempotency conflict. Revisions and idempotency
 keys are never authorization credentials.
+
+Canonical format v1 excludes command ID and idempotency key from semantic
+content. Hosts choose their own digest/index strategy. Any canonical field,
+encoding, ordering or enum-name change requires a new format version and a
+host compatibility plan.
 
 ## Validation
 
