@@ -1,6 +1,6 @@
 # Project Schedule package rules
 
-- Follow the M33 domain design and M40–M45 decisions in `docs/`.
+- Follow the M33 domain design and M40–M46 decisions in `docs/`.
 - Keep this package pure Dart and storage-neutral. Depend only on
   `ky_project_core` unless a separately reviewed contract requires otherwise.
 - Reuse `ProjectId` and `ProjectCalendarDate`; do not create parallel Project
@@ -15,16 +15,20 @@
   sort deterministically with task ID as final tie-breaker.
 - Command execution receives a trusted host-authenticated context separately
   from the typed command. Never deserialize that context from request payloads.
-- Host command adapters must authorize under that context and atomically commit
-  idempotency, revision checks, aggregate changes and audit/outbox intent.
+- Authenticate and authorize the current caller/resource before idempotency
+  lookup or replay disclosure. Re-check authorization on every retry.
+- Host command adapters atomically commit idempotency, revision checks,
+  aggregate changes and audit/outbox intent; rollback must leave all unchanged.
+- Post-commit event delivery retries from the durable outbox and never reruns
+  the already committed command.
 - Serialize concurrent requests on the authenticated-scope/idempotency-key
   pair; re-read and compare canonical content after uniqueness conflicts.
 - Canonical command format changes require an explicit version change and a
   host compatibility plan. Command and idempotency IDs identify attempts and
   are excluded from semantic command canonicalization.
-- Keep the M45 reference executor under test support. It is volatile,
+- Keep M45/M46 reference behavior under test support. It is volatile,
   single-isolate and deliberately incomplete; never expose it as a production
-  adapter or use it as evidence of database ACID/distributed locking.
+  adapter or evidence of database ACID/distributed locking.
 - Never treat command IDs, idempotency keys or revisions as authorization.
 - Do not add database adapters, migrations, legacy imports or Gantt write
   adapters without a separate milestone and verified host transaction boundary.
