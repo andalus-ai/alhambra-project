@@ -55,8 +55,15 @@ void main() {
   });
 }
 
-final class _TestScope implements ProjectScheduleAuthenticatedScope {}
-final class _OtherTestScope implements ProjectScheduleAuthenticatedScope {}
+final class _TestScope implements ProjectScheduleAuthenticatedScope {
+  @override
+  Object get opaqueScopeHandle => this;
+}
+
+final class _OtherTestScope implements ProjectScheduleAuthenticatedScope {
+  @override
+  Object get opaqueScopeHandle => this;
+}
 
 final class _RecordingPort implements ProjectScheduleCommandPort {
   ProjectScheduleCommandExecutionContext? receivedContext;
