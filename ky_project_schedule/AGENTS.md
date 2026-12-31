@@ -1,6 +1,6 @@
 # Project Schedule package rules
 
-- Follow the M33 domain design and M40–M43 decisions in `docs/`.
+- Follow the M33 domain design and M40–M44 decisions in `docs/`.
 - Keep this package pure Dart and storage-neutral. Depend only on
   `ky_project_core` unless a separately reviewed contract requires otherwise.
 - Reuse `ProjectId` and `ProjectCalendarDate`; do not create parallel Project
@@ -13,13 +13,15 @@
 - Treat revisions as opaque host concurrency tokens, not authorization.
 - Read adapters enforce authenticated host scope, filter before limiting and
   sort deterministically with task ID as final tie-breaker.
-- Command adapters derive scope from authenticated host context, compare
-  expected revisions and canonicalize typed commands for idempotency.
+- Command execution receives a trusted host-authenticated context separately
+  from the typed command. Never deserialize that context from request payloads.
+- Host command adapters must authorize under that context and atomically commit
+  idempotency, revision checks, aggregate changes and audit/outbox intent.
+- Serialize concurrent requests on the authenticated-scope/idempotency-key
+  pair; re-read and compare canonical content after uniqueness conflicts.
 - Canonical command format changes require an explicit version change and a
   host compatibility plan. Command and idempotency IDs identify attempts and
   are excluded from semantic command canonicalization.
-- Commit revision checks, idempotency records, aggregate changes and
-  audit/outbox intent atomically in the host transaction.
 - Never treat command IDs, idempotency keys or revisions as authorization.
 - Do not add database adapters, migrations, legacy imports or Gantt write
   adapters without a separate milestone and verified host transaction boundary.
