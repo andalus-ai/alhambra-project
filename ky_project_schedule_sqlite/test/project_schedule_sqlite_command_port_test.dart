@@ -169,4 +169,110 @@ void main() {
     expect(database.select('SELECT * FROM alhambra_project_schedule_audit'), hasLength(1));
     expect(database.select('SELECT * FROM alhambra_project_schedule_outbox'), hasLength(1));
   });
+  test('supports all task and dependency command variants', () async {
+    final adapter = port();
+    var result = await adapter.execute(CreateProjectSchedule(
+      idempotencyKey: 'create-all',
+      schedule: emptySchedule(),
+    ));
+    var revision = (result as ProjectScheduleCommandApplied).schedule.revision;
+
+    final taskA = ProjectScheduleTask(
+      id: ProjectScheduleTaskId('task-a'),
+      title: 'Task A',
+      revision: ProjectScheduleTaskRevision('task-a-r1'),
+    );
+    result = await adapter.execute(PutProjectScheduleTask(
+      idempotencyKey: 'put-a',
+      scheduleId: ProjectScheduleId('schedule-1'),
+      expectedRevision: revision,
+      task: taskA,
+    ));
+    revision = (result as ProjectScheduleCommandApplied).schedule.revision;
+
+    final taskB = ProjectScheduleTask(
+      id: ProjectScheduleTaskId('task-b'),
+      title: 'Task B',
+      revision: ProjectScheduleTaskRevision('task-b-r1'),
+    );
+    result = await adapter.execute(PutProjectScheduleTask(
+      idempotencyKey: 'put-b',
+      scheduleId: ProjectScheduleId('schedule-1'),
+      expectedRevision: revision,
+      task: taskB,
+    ));
+    revision = (result as ProjectScheduleCommandApplied).schedule.revision;
+
+    final dependency = ProjectScheduleDependency(
+      predecessorTaskId: taskA.id,
+      successorTaskId: taskB.id,
+    );
+    result = await adapter.execute(AddProjectScheduleDependency(
+      idempotencyKey: 'add-dependency',
+      scheduleId: ProjectScheduleId('schedule-1'),
+      expectedRevision: revision,
+      dependency: dependency,
+    ));
+    revision = (result as ProjectScheduleCommandApplied).schedule.revision;
+
+    result = await adapter.execute(RemoveProjectScheduleDependency(
+      idempotencyKey: 'remove-dependency',
+      scheduleId: ProjectScheduleId('schedule-1'),
+      expectedRevision: revision,
+      dependency: dependency,
+    ));
+    revision = (result as ProjectScheduleCommandApplied).schedule.revision;
+
+    result = await adapter.execute(RemoveProjectScheduleTask(
+      idempotencyKey: 'remove-b',
+      scheduleId: ProjectScheduleId('schedule-1'),
+      expectedRevision: revision,
+      taskId: taskB.id,
+    ));
+    revision = (result as ProjectScheduleCommandApplied).schedule.revision;
+
+    result = await adapter.execute(RemoveProjectScheduleTask(
+      idempotencyKey: 'remove-a',
+      scheduleId: ProjectScheduleId('schedule-1'),
+      expectedRevision: revision,
+      taskId: taskA.id,
+    ));
+
+    expect(result, isA<ProjectScheduleCommandApplied>());
+    final finalSchedule = (result as ProjectScheduleCommandApplied).schedule;
+    expect(finalSchedule.tasks, isEmpty);
+    expect(finalSchedule.dependencies, isEmpty);
+    expect(database.select('SELECT * FROM alhambra_project_schedule_audit'), hasLength(7));
+    expect(database.select('SELECT * FROM alhambra_project_schedule_outbox'), hasLength(7));
+  });
+
+  test('outbox failure rolls back snapshot, audit and idempotency reservation',
+      () async {
+    final adapter = port();
+    database.execute('''
+      CREATE TRIGGER reject_schedule_outbox
+      BEFORE INSERT ON alhambra_project_schedule_outbox
+      BEGIN
+        SELECT RAISE(ABORT, 'injected outbox failure');
+      END
+    ''');
+
+    final command = CreateProjectSchedule(
+      idempotencyKey: 'rollback-create',
+      schedule: emptySchedule(),
+    );
+    await expectLater(adapter.execute(command), throwsA(anything));
+    expect(database.select('SELECT * FROM alhambra_project_schedule'), isEmpty);
+    expect(database.select('SELECT * FROM alhambra_project_schedule_audit'), isEmpty);
+    expect(database.select('SELECT * FROM alhambra_project_schedule_idempotency'), isEmpty);
+
+    database.execute('DROP TRIGGER reject_schedule_outbox');
+    final retry = await adapter.execute(command);
+    expect(retry, isA<ProjectScheduleCommandApplied>());
+    expect(database.select('SELECT * FROM alhambra_project_schedule'), hasLength(1));
+    expect(database.select('SELECT * FROM alhambra_project_schedule_audit'), hasLength(1));
+    expect(database.select('SELECT * FROM alhambra_project_schedule_outbox'), hasLength(1));
+    expect(database.select('SELECT * FROM alhambra_project_schedule_idempotency'), hasLength(1));
+  });
+
 }
