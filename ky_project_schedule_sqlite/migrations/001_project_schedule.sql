@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS alhambra_project_schedule (
   workspace_id TEXT NOT NULL CHECK (length(trim(workspace_id)) > 0),
   project_id TEXT NOT NULL CHECK (length(trim(project_id)) > 0),
   schedule_id TEXT NOT NULL CHECK (length(trim(schedule_id)) > 0),
-  revision INTEGER NOT NULL CHECK (revision >= 0),
+  revision TEXT NOT NULL CHECK (length(trim(revision)) > 0),
   payload_version INTEGER NOT NULL CHECK (payload_version > 0),
   payload_json TEXT NOT NULL CHECK (json_valid(payload_json)),
   created_at TEXT NOT NULL,
@@ -16,8 +16,7 @@ CREATE TABLE IF NOT EXISTS alhambra_project_schedule (
 );
 
 CREATE INDEX IF NOT EXISTS idx_alhambra_project_schedule_project
-  ON alhambra_project_schedule
-    (tenant_id, workspace_id, project_id, schedule_id);
+  ON alhambra_project_schedule (tenant_id, workspace_id, project_id, schedule_id);
 
 CREATE TABLE IF NOT EXISTS alhambra_project_schedule_idempotency (
   tenant_id TEXT NOT NULL CHECK (length(trim(tenant_id)) > 0),
@@ -40,15 +39,14 @@ CREATE TABLE IF NOT EXISTS alhambra_project_schedule_audit (
   schedule_id TEXT NOT NULL,
   principal_id TEXT NOT NULL,
   action TEXT NOT NULL,
-  revision_before INTEGER,
-  revision_after INTEGER NOT NULL,
+  revision_before TEXT,
+  revision_after TEXT NOT NULL,
   occurred_at TEXT NOT NULL,
   payload_json TEXT NOT NULL CHECK (json_valid(payload_json))
 );
 
 CREATE INDEX IF NOT EXISTS idx_alhambra_project_schedule_audit_scope
-  ON alhambra_project_schedule_audit
-    (tenant_id, workspace_id, project_id, schedule_id, occurred_at);
+  ON alhambra_project_schedule_audit (tenant_id, workspace_id, project_id, schedule_id, occurred_at);
 
 CREATE TABLE IF NOT EXISTS alhambra_project_schedule_outbox (
   outbox_id TEXT NOT NULL PRIMARY KEY,
