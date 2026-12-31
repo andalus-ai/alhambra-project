@@ -66,14 +66,6 @@ final class ProjectScheduleSqliteCommandPort
     if (!await _authorizeCommand(scope: _scope, command: command)) {
       return const ProjectScheduleCommandNotFound();
     }
-    final projectId = switch (command) {
-      CreateProjectSchedule(:final schedule) => schedule.projectId.value,
-      _ => _findProjectIdForSchedule(_scheduleId(command)),
-    };
-    if (projectId == null || projectId.isEmpty) {
-      return const ProjectScheduleCommandNotFound();
-    }
-
     final fingerprint = _fingerprint(command);
     _database.execute('BEGIN IMMEDIATE');
     try {
@@ -106,6 +98,33 @@ final class ProjectScheduleSqliteCommandPort
         return result;
       }
 
+      // Resolve the schedule's Project only after idempotent replay has
+      // been checked, and while the write transaction is held.
+      final projectId = switch (command) {
+        CreateProjectSchedule(:final schedule) => schedule.projectId.value,
+        _ => _findProjectIdForSchedule(_scheduleId(command)),
+      };
+      if (projectId == null || projectId.isEmpty) {
+        const result = ProjectScheduleCommandNotFound();
+        _database.execute(
+          'INSERT INTO $_idempotencyTable '
+          '(tenant_id, workspace_id, principal_id, idempotency_key, '
+          'command_fingerprint, outcome_version, outcome_json, created_at) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            _scope.tenantId,
+            _scope.workspaceId,
+            _scope.principalId,
+            command.idempotencyKey.value,
+            fingerprint,
+            1,
+            _encodeOutcome(result),
+            _clock().toUtc().toIso8601String(),
+          ],
+        );
+        _database.execute('COMMIT');
+        return result;
+      }
       final current = switch (command) {
         CreateProjectSchedule() => null,
         _ => _loadSchedule(projectId, _scheduleId(command)),
