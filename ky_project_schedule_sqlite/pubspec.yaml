@@ -14,5 +14,7 @@ dependencies:
   sqlite3: ^2.9.4
 
 dev_dependencies:
+  ky_project_schedule_testkit:
+    path: ../ky_project_schedule_testkit
   lints: ^6.0.0
   test: ^1.26.0
