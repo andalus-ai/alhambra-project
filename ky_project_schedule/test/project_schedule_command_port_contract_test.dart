@@ -143,6 +143,60 @@ void main() {
     expect(port.schedule.revision.value, '2');
     expect(port.schedule.tasks.single.progressBasisPoints, 6000);
   });
+  test('authorization is rechecked before a committed retry is replayed', () async {
+    final command = _command(key: 'revocable-key', progress: 3000);
+    final first = await port.execute(context: context, command: command);
+    expect(first, isA<ProjectScheduleCommandApplied>());
+    expect(port.authorizationChecks, 1);
+    expect(port.committedIntents, hasLength(1));
+
+    // Simulate revoked access after the original commit. A retry must not
+    // disclose that the key exists or replay the prior result.
+    port.allowCommands = false;
+    final denied = await port.execute(context: context, command: command);
+
+    expect(denied, isA<ProjectScheduleCommandFailed>());
+    expect(
+      (denied as ProjectScheduleCommandFailed).code,
+      ProjectScheduleCommandFailureCode.accessDenied,
+    );
+    expect(port.authorizationChecks, 2);
+    expect(port.schedule.revision.value, '2');
+    expect(port.committedIntents, hasLength(1));
+  });
+
+  test('audit/outbox intent commits once with mutation and retry', () async {
+    final command = _command(key: 'audited-key', progress: 4200);
+    final first = await port.execute(context: context, command: command);
+    final retry = await port.execute(context: context, command: command);
+
+    expect(first, isA<ProjectScheduleCommandApplied>());
+    expect((retry as ProjectScheduleCommandApplied).replayed, isTrue);
+    expect(port.schedule.revision.value, '2');
+    expect(port.committedIntents, hasLength(1));
+    expect(port.committedIntents.single.scheduleRevision.value, '2');
+    expect(port.committedIntents.single.taskRevision.value, '2');
+    expect(port.committedIntents.single.canonicalCommand,
+        ProjectScheduleCommandCanonicalizer.canonicalize(command));
+  });
+
+  test('failed transaction leaves aggregate, idempotency and outbox unchanged',
+      () async {
+    port.failNextCommit = true;
+    final command = _command(key: 'atomic-failure-key', progress: 5100);
+    final failed = await port.execute(context: context, command: command);
+
+    expect(failed, isA<ProjectScheduleCommandFailed>());
+    expect(port.schedule, same(initialSchedule));
+    expect(port.committedIntents, isEmpty);
+
+    final retry = await port.execute(context: context, command: command);
+    expect(retry, isA<ProjectScheduleCommandApplied>());
+    expect((retry as ProjectScheduleCommandApplied).replayed, isFalse);
+    expect(port.schedule.revision.value, '2');
+    expect(port.committedIntents, hasLength(1));
+  });
+
 }
 
 final class _Scope implements ProjectScheduleAuthenticatedScope {
