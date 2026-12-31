@@ -1,6 +1,6 @@
 # Project Schedule package rules
 
-- Follow the M33 domain design and M40–M45 decisions in `docs/`.
+- Follow the M33 domain design and M40–M46 decisions in `docs/`.
 - Keep this package pure Dart and storage-neutral. Depend only on
   `ky_project_core` unless a separately reviewed contract requires otherwise.
 - Reuse `ProjectId` and `ProjectCalendarDate`; do not create parallel Project
@@ -15,7 +15,11 @@
   sort deterministically with task ID as final tie-breaker.
 - Command execution receives a trusted host-authenticated context separately
   from the typed command. Never deserialize that context from request payloads.
-- Host command adapters must authorize under that context and atomically commit
+- Use `AuthorizedProjectScheduleCommandPort` or an equivalent host-enforced
+  gate so current authorization is evaluated before every delegate call,
+  including exact idempotent retries. A denied or failed authorization must
+  never reach idempotency lookup or disclose replay outcomes.
+- Host command adapters must still enforce resource scope and atomically commit
   idempotency, revision checks, aggregate changes and audit/outbox intent.
 - Serialize concurrent requests on the authenticated-scope/idempotency-key
   pair; re-read and compare canonical content after uniqueness conflicts.
