@@ -16,8 +16,8 @@ storage-neutral read projections, bounded queries and typed command contracts:
 - explicit read outcomes and a storage-neutral read port;
 - typed schedule mutation commands, optimistic concurrency outcomes,
   idempotency identity and a storage-neutral command port;
-- deterministic versioned canonical command representation for host-side
-  idempotency comparison.
+- deterministic versioned canonical command representation;
+- a separate host-authenticated command execution context.
 
 It does not own Project portfolio/governance, Scrumboard boards or sprints,
 Construction execution semantics, time tracking, identity records, authorization,
@@ -36,12 +36,11 @@ or server dependency.
   requirements, explicit read outcomes and the storage-neutral read port.
 - M42: typed task/dependency mutation commands, opaque optimistic revisions,
   idempotency identity, explicit command outcomes and command port.
-- M43: versioned deterministic canonical command representation. The host
-  retains ownership of hashing, authenticated scope and transaction execution.
+- M43: versioned deterministic canonical command representation.
+- M44: authenticated execution context and atomic host transaction protocol.
 
-No command handler, persistence adapter, transport/wire serialization format
-or host composition is included. M43 defines only the canonical command
-representation used for host-side idempotency comparison. No legacy data is
+No concrete command handler, persistence adapter, transport/wire serialization,
+authentication provider or host composition is included. No legacy data is
 migrated and no Gantt write integration is enabled.
 
 ## Host contract rules
@@ -50,12 +49,14 @@ Read and command adapters must enforce authenticated tenant/workspace/principal
 scope independently of caller-supplied identifiers. Read adapters filter
 before limiting and sort deterministically with task ID as the final tie-breaker.
 
-Command adapters must compare expected revisions, canonicalize command content,
+Command adapters receive a host-authenticated execution context separately from
+the command. They must compare expected revisions, canonicalize command content,
 scope idempotency keys to authenticated host scope and atomically commit the
 revision check, idempotency record, aggregate mutation and audit/outbox intent.
 Same-key/same-command retries return the original committed outcome; reuse with
-different content returns an idempotency conflict. Revisions and idempotency
-keys are never authorization credentials.
+different content returns an idempotency conflict. Concurrent same-key calls
+must serialize and re-read the committed slot after uniqueness conflicts.
+Revisions and idempotency keys are never authorization credentials.
 
 Canonical format v1 excludes command ID and idempotency key from semantic
 content. Hosts choose their own digest/index strategy. Any canonical field,
