@@ -269,11 +269,24 @@ final class ProjectScheduleSqliteCommandPort
           tasks.removeWhere((item) => item.id == task.id);
           tasks.add(task);
         case RemoveProjectScheduleTask(:final taskId):
-          tasks.removeWhere((item) => item.id == taskId);
+          final removed = tasks.removeWhere((item) => item.id == taskId);
+          if (removed == 0) {
+            return const ProjectScheduleCommandRejected('task_not_found');
+          }
         case AddProjectScheduleDependency(:final dependency):
+          if (dependencies.contains(dependency)) {
+            return const ProjectScheduleCommandRejected(
+              'dependency_already_exists',
+            );
+          }
           dependencies.add(dependency);
         case RemoveProjectScheduleDependency(:final dependency):
-          dependencies.removeWhere((item) => item == dependency);
+          final removed = dependencies.removeWhere((item) => item == dependency);
+          if (removed == 0) {
+            return const ProjectScheduleCommandRejected(
+              'dependency_not_found',
+            );
+          }
         case CreateProjectSchedule():
           throw StateError('unreachable');
       }
