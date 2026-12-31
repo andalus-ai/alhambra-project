@@ -38,18 +38,20 @@ or server dependency.
   idempotency identity, explicit command outcomes and command port.
 - M43: versioned deterministic canonical command representation.
 - M44: authenticated execution context and atomic host transaction protocol.
-- M45: test-only in-memory reference executor and command-contract tests for
-  replay, key conflicts, stale revisions, rollback, scope isolation and
-  same-isolate concurrent retries.
+- M45: test-only in-memory reference executor for replay, key conflicts, stale
+  revisions, rollback, scope isolation and same-isolate concurrent retries.
+- M46: test-only host-boundary checks for re-authorization before replay and
+  atomic aggregate/idempotency/audit/outbox intent behavior.
 
-M45's reference adapter lives under `test/support`, is not part of the public
-API, and supports task-progress commands only. It is volatile and
-single-isolate; it does not establish production ACID or distributed
+The reference adapter lives under `test/support`, is not part of the public API,
+and supports task-progress commands only. It is volatile and single-isolate;
+it does not establish production ACID, authorization or distributed
 concurrency guarantees.
 
 No production command handler, persistence adapter, transport/wire
-serialization, authentication provider or host composition is included. No
-legacy data is migrated and no Gantt write integration is enabled.
+serialization, authentication provider, outbox publisher or host composition
+is included. No legacy data is migrated and no Gantt write integration is
+enabled.
 
 ## Host contract rules
 
@@ -58,13 +60,19 @@ scope independently of caller-supplied identifiers. Read adapters filter
 before limiting and sort deterministically with task ID as the final tie-breaker.
 
 Command adapters receive a host-authenticated execution context separately from
-the command. They must compare expected revisions, canonicalize command content,
-scope idempotency keys to authenticated host scope and atomically commit the
-revision check, idempotency record, aggregate mutation and audit/outbox intent.
-Same-key/same-command retries return the original committed outcome; reuse with
-different content returns an idempotency conflict. Concurrent same-key calls
-must serialize and re-read the committed slot after uniqueness conflicts.
-Revisions and idempotency keys are never authorization credentials.
+the command. They must authenticate and authorize the current caller and
+resource before idempotency lookup or replay disclosure, including for retries.
+They must compare expected revisions, canonicalize command content, scope
+idempotency keys to authenticated host scope and atomically commit the revision
+check, idempotency record, aggregate mutation and audit/outbox intent.
+Same-key/same-command retries return the original committed outcome without
+duplicating side effects; reuse with different content returns an idempotency
+conflict. Concurrent same-key calls must serialize and re-read the committed
+slot after uniqueness conflicts.
+
+A post-commit outbox delivery failure is retried from the durable outbox; it
+must not re-execute the aggregate mutation. Revisions and idempotency keys are
+never authorization credentials.
 
 Canonical format v1 excludes command ID and idempotency key from semantic
 content. Hosts choose their own digest/index strategy. Any canonical field,
