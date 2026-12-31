@@ -193,7 +193,7 @@ final class ProjectScheduleSqliteCommandPort
       'AND workspace_id = ? AND schedule_id = ? GROUP BY project_id LIMIT 2',
       [_scope.tenantId, _scope.workspaceId, scheduleId],
     );
-    if (rows.isEmpty) return null;
+    if (rows.length != 1) return null;
     final value = rows.first['project_id'];
     return value is String ? value : null;
   }
