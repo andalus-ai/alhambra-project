@@ -8,10 +8,6 @@ import 'project_schedule_sqlite_scope.dart';
 const _table = 'alhambra_project_schedule';
 
 /// SQLite-backed, session-bound read adapter for Project Schedules.
-///
-/// The host owns database lifecycle and creates scope from authenticated
-/// identity. Authorization is evaluated before SQL access; every query is
-/// constrained by tenant, workspace and Project identifiers.
 final class ProjectScheduleSqliteReadPort implements ProjectScheduleReadPort {
   ProjectScheduleSqliteReadPort({
     required Database database,
@@ -64,7 +60,7 @@ final class ProjectScheduleSqliteReadPort implements ProjectScheduleReadPort {
     final revision = row['revision'];
     final payloadVersion = row['payload_version'];
     final payload = row['payload_json'];
-    if (projectId is! String || scheduleId is! String || revision is! int ||
+    if (projectId is! String || scheduleId is! String || revision is! String ||
         payloadVersion is! int || payload is! String) {
       throw const FormatException('Malformed Project Schedule database row');
     }
@@ -78,7 +74,7 @@ final class ProjectScheduleSqliteReadPort implements ProjectScheduleReadPort {
     final schedule = _codec.decode(payload);
     if (schedule.projectId != requestedProject ||
         schedule.id.value != scheduleId ||
-        schedule.revision.value != revision.toString()) {
+        schedule.revision.value != revision) {
       throw const FormatException('Project Schedule payload/row identity mismatch');
     }
     return schedule;
