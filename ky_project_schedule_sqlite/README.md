@@ -29,8 +29,18 @@ returns the original stored result and reuse with a different canonical command
 payload is rejected. Expected schedule revisions are checked and writes use a
 revision-qualified update.
 
-The adapter's unit/integration tests exercise in-memory SQLite. The shared
-`ky_project_schedule_testkit` is a development-only dependency and should be
-run against production host fixtures before making production-readiness claims.
-The host remains responsible for outbox publishing/retries, idempotency
-retention policy and operational database configuration.
+## Conformance and concurrency
+
+The adapter test suite registers the shared
+`ky_project_schedule_testkit` against a real SQLite-backed fixture. It checks
+authenticated Project-scope isolation, idempotent replay, conflicting key
+reuse, stale revisions and rollback of audit/outbox state on injected failure.
+Additional SQLite tests verify tenant/workspace-qualified reads using shadow
+rows with identical Project/schedule selectors, and compare-and-swap behavior
+using two independent database connections released from a synchronized
+authorization barrier.
+
+These tests are local adapter evidence. They do not replace production-host
+tests for authorization policy correctness, deployment migration upgrades,
+idempotency retention, audit payload requirements, backup/restore, or outbox
+publishing/retries. The host remains responsible for those lifecycle concerns.
