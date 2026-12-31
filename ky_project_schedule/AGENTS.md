@@ -1,6 +1,6 @@
 # Project Schedule package rules
 
-- Follow the M33 domain design and M40–M44 decisions in `docs/`.
+- Follow the M33 domain design and M40–M45 decisions in `docs/`.
 - Keep this package pure Dart and storage-neutral. Depend only on
   `ky_project_core` unless a separately reviewed contract requires otherwise.
 - Reuse `ProjectId` and `ProjectCalendarDate`; do not create parallel Project
@@ -22,6 +22,9 @@
 - Canonical command format changes require an explicit version change and a
   host compatibility plan. Command and idempotency IDs identify attempts and
   are excluded from semantic command canonicalization.
+- Keep the M45 reference executor under test support. It is volatile,
+  single-isolate and deliberately incomplete; never expose it as a production
+  adapter or use it as evidence of database ACID/distributed locking.
 - Never treat command IDs, idempotency keys or revisions as authorization.
 - Do not add database adapters, migrations, legacy imports or Gantt write
   adapters without a separate milestone and verified host transaction boundary.
