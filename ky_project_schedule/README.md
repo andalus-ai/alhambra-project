@@ -38,10 +38,18 @@ or server dependency.
   idempotency identity, explicit command outcomes and command port.
 - M43: versioned deterministic canonical command representation.
 - M44: authenticated execution context and atomic host transaction protocol.
+- M45: test-only in-memory reference executor and command-contract tests for
+  replay, key conflicts, stale revisions, rollback, scope isolation and
+  same-isolate concurrent retries.
 
-No concrete command handler, persistence adapter, transport/wire serialization,
-authentication provider or host composition is included. No legacy data is
-migrated and no Gantt write integration is enabled.
+M45's reference adapter lives under `test/support`, is not part of the public
+API, and supports task-progress commands only. It is volatile and
+single-isolate; it does not establish production ACID or distributed
+concurrency guarantees.
+
+No production command handler, persistence adapter, transport/wire
+serialization, authentication provider or host composition is included. No
+legacy data is migrated and no Gantt write integration is enabled.
 
 ## Host contract rules
 
