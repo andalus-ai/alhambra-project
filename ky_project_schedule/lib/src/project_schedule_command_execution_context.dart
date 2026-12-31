@@ -4,7 +4,10 @@
 /// The schedule package intentionally does not define tenant, workspace,
 /// principal or credential models. Implementations must be created only after
 /// the host has authenticated the caller and resolved the authorized scope.
-abstract interface class ProjectScheduleAuthenticatedScope {}
+abstract interface class ProjectScheduleAuthenticatedScope {
+  /// Opaque host-owned scope handle; never serialize it into a client request.
+  Object get opaqueScopeHandle;
+}
 
 /// Trusted execution context supplied by the authenticated host boundary.
 ///
