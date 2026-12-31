@@ -16,6 +16,9 @@ final class ReferenceProjectScheduleCommandPort
       Map<Object, Map<String, _CommittedCommand>>.identity();
 
   bool failNextCommit = false;
+  bool allowCommands = true;
+  int authorizationChecks = 0;
+  final List<ReferenceProjectScheduleAuditOutboxIntent> committedIntents = [];
 
   ProjectSchedule get schedule => _schedule;
 
@@ -25,6 +28,15 @@ final class ReferenceProjectScheduleCommandPort
     required ProjectScheduleCommand command,
   }) {
     return Future.sync(() {
+      // Re-authorize every attempt, including a retry with a committed key.
+      // A revoked caller must not learn whether a key exists or what it did.
+      authorizationChecks += 1;
+      if (!allowCommands) {
+        return const ProjectScheduleCommandFailed(
+          ProjectScheduleCommandFailureCode.accessDenied,
+        );
+      }
+
       final scope = context.authenticatedScope.opaqueScopeHandle;
       final scopedCommands = _committedByScope.putIfAbsent(
         scope,
@@ -117,10 +129,17 @@ final class ReferenceProjectScheduleCommandPort
         );
       }
 
-      // Publish the aggregate and idempotency result together in this
-      // synchronous, single-isolate reference implementation.
+      // Publish aggregate, idempotency result and audit/outbox intent together
+      // in this synchronous, single-isolate reference implementation.
       _schedule = nextSchedule;
       scopedCommands[key] = _CommittedCommand(canonical, applied);
+      committedIntents.add(
+        ReferenceProjectScheduleAuditOutboxIntent(
+          canonicalCommand: canonical,
+          scheduleRevision: nextScheduleRevision,
+          taskRevision: nextTaskRevision,
+        ),
+      );
       return applied;
     });
   }
@@ -141,4 +160,18 @@ final class _CommittedCommand {
 
   final String canonicalCommand;
   final ProjectScheduleCommandApplied result;
+}
+
+
+/// Test evidence for an audit/outbox intent committed with the aggregate.
+final class ReferenceProjectScheduleAuditOutboxIntent {
+  const ReferenceProjectScheduleAuditOutboxIntent({
+    required this.canonicalCommand,
+    required this.scheduleRevision,
+    required this.taskRevision,
+  });
+
+  final String canonicalCommand;
+  final ProjectScheduleRevision scheduleRevision;
+  final ProjectScheduleTaskRevision taskRevision;
 }
