@@ -40,9 +40,16 @@ void main() {
       status: ProjectScheduleTaskStatus.blocked,
     );
     final first = ProjectScheduleCommandCanonicalizer.canonicalize(command);
-    ProjectScheduleCommandExecutionContext(authenticatedScope: _TestScope());
-    ProjectScheduleCommandExecutionContext(
+    final contextA = ProjectScheduleCommandExecutionContext(
+      authenticatedScope: _TestScope(),
+    );
+    final contextB = ProjectScheduleCommandExecutionContext(
       authenticatedScope: _OtherTestScope(),
+    );
+
+    expect(
+      contextA.authenticatedScope,
+      isNot(same(contextB.authenticatedScope)),
     );
     expect(ProjectScheduleCommandCanonicalizer.canonicalize(command), first);
   });
