@@ -246,8 +246,16 @@ final class ProjectScheduleSqliteCommandPort
     String projectId,
   ) {
     if (command is CreateProjectSchedule) {
-      if (current != null ||
-          _loadSchedule(projectId, command.schedule.id.value) != null) {
+      final existing = _database.select(
+        'SELECT 1 FROM $_scheduleTable WHERE tenant_id = ? '
+        'AND workspace_id = ? AND schedule_id = ? LIMIT 1',
+        [
+          _scope.tenantId,
+          _scope.workspaceId,
+          command.schedule.id.value,
+        ],
+      );
+      if (current != null || existing.isNotEmpty) {
         return const ProjectScheduleCommandRejected('schedule_already_exists');
       }
       final source = command.schedule;
