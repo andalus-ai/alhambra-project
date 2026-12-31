@@ -14,7 +14,6 @@ const _outboxTable = 'alhambra_project_schedule_outbox';
 
 typedef ProjectScheduleCommandAuthorizer = Future<bool> Function({
   required ProjectScheduleSqliteScope scope,
-  required String projectId,
   required ProjectScheduleCommand command,
 });
 
@@ -61,25 +60,17 @@ final class ProjectScheduleSqliteCommandPort
   Future<ProjectScheduleCommandResult> execute(
     ProjectScheduleCommand command,
   ) async {
-    final projectId = switch (command) {
-      CreateProjectSchedule(:final schedule) => schedule.projectId.value,
-      PutProjectScheduleTask(:final scheduleId) =>
-        _findProjectIdForSchedule(scheduleId.value),
-      RemoveProjectScheduleTask(:final scheduleId) =>
-        _findProjectIdForSchedule(scheduleId.value),
-      AddProjectScheduleDependency(:final scheduleId) =>
-        _findProjectIdForSchedule(scheduleId.value),
-      RemoveProjectScheduleDependency(:final scheduleId) =>
-        _findProjectIdForSchedule(scheduleId.value),
-    };
-    if (projectId == null || projectId.isEmpty) {
+    // Authorization is deliberately evaluated before any SQL statement.
+    // For existing schedules, the host authorizer receives the opaque schedule
+    // selector and applies its own trusted resource policy.
+    if (!await _authorizeCommand(scope: _scope, command: command)) {
       return const ProjectScheduleCommandNotFound();
     }
-    if (!await _authorizeCommand(
-      scope: _scope,
-      projectId: projectId,
-      command: command,
-    )) {
+    final projectId = switch (command) {
+      CreateProjectSchedule(:final schedule) => schedule.projectId.value,
+      _ => _findProjectIdForSchedule(_scheduleId(command)),
+    };
+    if (projectId == null || projectId.isEmpty) {
       return const ProjectScheduleCommandNotFound();
     }
 
@@ -199,7 +190,7 @@ final class ProjectScheduleSqliteCommandPort
   String? _findProjectIdForSchedule(String scheduleId) {
     final rows = _database.select(
       'SELECT project_id FROM $_scheduleTable WHERE tenant_id = ? '
-      'AND workspace_id = ? AND schedule_id = ? LIMIT 1',
+      'AND workspace_id = ? AND schedule_id = ? GROUP BY project_id LIMIT 2',
       [_scope.tenantId, _scope.workspaceId, scheduleId],
     );
     if (rows.isEmpty) return null;
