@@ -34,6 +34,7 @@ assert that every package is independently buildable, plugin-ready or released.
 - [Project Schedule canonical command representation M43](docs/PROJECT_SCHEDULE_COMMAND_CANONICALIZATION_M43.md)
 - [Project Schedule execution context and transaction boundary M44](docs/PROJECT_SCHEDULE_COMMAND_EXECUTION_M44.md)
 - [Project Schedule reference executor and contract tests M45](docs/PROJECT_SCHEDULE_COMMAND_EXECUTION_M45.md)
+- [Project Schedule host authorization and side-effect contracts M46](docs/PROJECT_SCHEDULE_HOST_BOUNDARY_CONTRACTS_M46.md)
 
 ## Dependency and migration rules
 
@@ -57,7 +58,8 @@ and [the M33 domain design](docs/PROJECT_SCHEDULE_DOMAIN_DESIGN_M33.md).
 M40 implements the pure-Dart domain foundation, M41 adds read projections and
 storage-neutral read contracts, M42 adds typed mutation contracts, M43 adds
 versioned canonical command representation, M44 defines the authenticated
-execution context and atomic host transaction protocol, and M45 adds a
-test-only reference executor for exercising the contract. M45 does not add
-production persistence, concrete host authorization, transactional guarantees
-or legacy migration.
+execution context and atomic host transaction protocol, M45 adds a test-only
+reference executor, and M46 adds reference tests for re-authorization and
+atomic audit/outbox intent. These milestones do not add production persistence,
+concrete host authorization, durable transactional guarantees or legacy
+migration.
