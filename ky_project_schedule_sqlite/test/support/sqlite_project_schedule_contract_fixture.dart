@@ -36,7 +36,7 @@ final class SqliteProjectScheduleContractFixture
       authorizeRead: ({required scope, required projectId}) async =>
           projectId == secondaryProjectId.value,
     );
-    _commandPort = _newCommandPort();
+    commandPort = _newCommandPort();
   }
 
   late final Database _database;

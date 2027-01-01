@@ -1,0 +1,17 @@
+name: ky_project_schedule_testkit
+description: Reusable conformance tests for Project Schedule host adapters.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  ky_project_core:
+    path: ../ky_project_core
+  ky_project_schedule:
+    path: ../ky_project_schedule
+  test: ^1.26.0
+
+dev_dependencies:
+  lints: ^6.0.0

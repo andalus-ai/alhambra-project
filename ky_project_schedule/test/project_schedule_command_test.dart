@@ -125,6 +125,39 @@ void main() {
   });
 
   group('command results', () {
+    final schedule = ProjectSchedule(
+      id: ProjectScheduleId('schedule-1'),
+      projectId: ProjectId('project-1'),
+      revision: ProjectScheduleRevision('revision-2'),
+    );
+
+    test('applied result returns the committed snapshot', () {
+      final result = ProjectScheduleCommandApplied(schedule);
+      expect(result.schedule, same(schedule));
+    });
+
+    test('conflict result returns current opaque revision', () {
+      final result = ProjectScheduleCommandConflict(
+        scheduleId: schedule.id,
+        currentRevision: schedule.revision,
+      );
+
+      expect(result.scheduleId, schedule.id);
+      expect(result.currentRevision, schedule.revision);
+    });
+
+    test('not found and rejected outcomes are explicit', () {
+      expect(
+        const ProjectScheduleCommandNotFound(),
+        isA<ProjectScheduleCommandNotFound>(),
+      );
+      expect(
+        const ProjectScheduleCommandRejected('schedule.task.invalid'),
+        isA<ProjectScheduleCommandRejected>(),
+      );
+    });
+  });
+}
     test('models applied, replayed, conflicts, missing and failure outcomes',
         () {
       final f = fixture();

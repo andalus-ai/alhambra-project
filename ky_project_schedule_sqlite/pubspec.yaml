@@ -1,0 +1,20 @@
+name: ky_project_schedule_sqlite
+description: Optional SQLite persistence adapter for generic Project schedules.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  ky_project_core:
+    path: ../ky_project_core
+  ky_project_schedule:
+    path: ../ky_project_schedule
+  sqlite3: ^2.9.4
+
+dev_dependencies:
+  ky_project_schedule_testkit:
+    path: ../ky_project_schedule_testkit
+  lints: ^6.0.0
+  test: ^1.26.0

@@ -5,126 +5,107 @@ import 'project_schedule_dependency.dart';
 import 'project_schedule_id.dart';
 import 'project_schedule_task.dart';
 
-/// Common metadata for a schedule mutation.
+/// Stable, caller-generated key used by a host adapter for command deduplication.
 ///
-/// Expected revisions are opaque concurrency tokens issued by the host. They
-/// are never interpreted as authorization or tenant scope.
+/// This value is not a security credential. The authoritative host must scope
+/// it to the authenticated tenant/workspace and retain outcomes transactionally.
+final class ProjectScheduleIdempotencyKey {
+  ProjectScheduleIdempotencyKey(String value) : value = _normalize(value);
+
+  final String value;
+
+  static String _normalize(String value) {
+    final normalized = value.trim();
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(value, 'value', 'must not be empty');
+    }
+    return normalized;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectScheduleIdempotencyKey && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+}
+
+/// Base type for a schedule mutation request.
+///
+/// Commands deliberately carry no principal, tenant or workspace identity.
+/// Those values must come from the trusted host session, never from UI input.
 sealed class ProjectScheduleCommand {
-  const ProjectScheduleCommand({
-    required this.commandId,
-    required this.idempotencyKey,
-    required this.projectId,
-    required this.scheduleId,
-    required this.expectedScheduleRevision,
-  });
+  ProjectScheduleCommand({required String idempotencyKey})
+      : idempotencyKey = ProjectScheduleIdempotencyKey(idempotencyKey);
 
-  final ProjectScheduleCommandId commandId;
   final ProjectScheduleIdempotencyKey idempotencyKey;
-  final ProjectId projectId;
-  final ProjectScheduleId scheduleId;
-  final ProjectScheduleRevision expectedScheduleRevision;
 }
 
-/// Changes task progress using integer basis points (0–10,000).
-final class SetProjectScheduleTaskProgress extends ProjectScheduleCommand {
-  SetProjectScheduleTaskProgress({
-    required super.commandId,
+/// Creates a schedule with a host-assigned initial revision.
+final class CreateProjectSchedule extends ProjectScheduleCommand {
+  CreateProjectSchedule({
     required super.idempotencyKey,
-    required super.projectId,
-    required super.scheduleId,
-    required super.expectedScheduleRevision,
-    required this.taskId,
-    required this.expectedTaskRevision,
-    required this.progressBasisPoints,
-  }) {
-    if (progressBasisPoints < 0 || progressBasisPoints > 10000) {
-      throw ArgumentError.value(
-        progressBasisPoints,
-        'progressBasisPoints',
-        'must be between 0 and 10000',
-      );
-    }
-  }
-
-  final ProjectScheduleTaskId taskId;
-  final ProjectScheduleTaskRevision expectedTaskRevision;
-  final int progressBasisPoints;
-}
-
-/// Changes a task's lifecycle status independently of board-column state.
-final class SetProjectScheduleTaskStatus extends ProjectScheduleCommand {
-  const SetProjectScheduleTaskStatus({
-    required super.commandId,
-    required super.idempotencyKey,
-    required super.projectId,
-    required super.scheduleId,
-    required super.expectedScheduleRevision,
-    required this.taskId,
-    required this.expectedTaskRevision,
-    required this.status,
+    required this.schedule,
   });
 
-  final ProjectScheduleTaskId taskId;
-  final ProjectScheduleTaskRevision expectedTaskRevision;
-  final ProjectScheduleTaskStatus status;
+  final ProjectSchedule schedule;
 }
 
-/// Replaces a task's planned date pair; both dates must be present or absent.
-/// The host validates milestone-specific rules against the stored task kind.
-final class SetProjectScheduleTaskDates extends ProjectScheduleCommand {
-  SetProjectScheduleTaskDates({
-    required super.commandId,
+/// Replaces one task using the schedule's expected revision.
+final class PutProjectScheduleTask extends ProjectScheduleCommand {
+  PutProjectScheduleTask({
     required super.idempotencyKey,
-    required super.projectId,
-    required super.scheduleId,
-    required super.expectedScheduleRevision,
+    required this.scheduleId,
+    required this.expectedRevision,
+    required this.task,
+  });
+
+  final ProjectScheduleId scheduleId;
+  final ProjectScheduleRevision expectedRevision;
+  final ProjectScheduleTask task;
+}
+
+/// Removes a task using the schedule's expected revision.
+///
+/// The domain must reject removal while hierarchy/dependency references remain.
+final class RemoveProjectScheduleTask extends ProjectScheduleCommand {
+  RemoveProjectScheduleTask({
+    required super.idempotencyKey,
+    required this.scheduleId,
+    required this.expectedRevision,
     required this.taskId,
-    required this.expectedTaskRevision,
-    required this.plannedStart,
-    required this.plannedFinish,
-  }) {
-    final start = plannedStart;
-    final finish = plannedFinish;
-    if ((start == null) != (finish == null)) {
-      throw ArgumentError(
-        'plannedStart and plannedFinish must both be set or both be absent',
-      );
-    }
-    if (start != null && finish != null && finish < start) {
-      throw ArgumentError('plannedFinish must not precede plannedStart');
-    }
-  }
+  });
 
+  final ProjectScheduleId scheduleId;
+  final ProjectScheduleRevision expectedRevision;
   final ProjectScheduleTaskId taskId;
-  final ProjectScheduleTaskRevision expectedTaskRevision;
-  final ProjectCalendarDate? plannedStart;
-  final ProjectCalendarDate? plannedFinish;
 }
 
-/// Adds a finish-to-start dependency edge after aggregate graph validation.
+/// Adds a dependency using the schedule's expected revision.
 final class AddProjectScheduleDependency extends ProjectScheduleCommand {
-  const AddProjectScheduleDependency({
-    required super.commandId,
+  AddProjectScheduleDependency({
     required super.idempotencyKey,
-    required super.projectId,
-    required super.scheduleId,
-    required super.expectedScheduleRevision,
+    required this.scheduleId,
+    required this.expectedRevision,
     required this.dependency,
   });
 
+  final ProjectScheduleId scheduleId;
+  final ProjectScheduleRevision expectedRevision;
   final ProjectScheduleDependency dependency;
 }
 
-/// Removes one exact directed dependency edge.
+/// Removes a dependency using the schedule's expected revision.
 final class RemoveProjectScheduleDependency extends ProjectScheduleCommand {
-  const RemoveProjectScheduleDependency({
-    required super.commandId,
+  RemoveProjectScheduleDependency({
     required super.idempotencyKey,
-    required super.projectId,
-    required super.scheduleId,
-    required super.expectedScheduleRevision,
+    required this.scheduleId,
+    required this.expectedRevision,
     required this.dependency,
   });
 
+  final ProjectScheduleId scheduleId;
+  final ProjectScheduleRevision expectedRevision;
   final ProjectScheduleDependency dependency;
 }
