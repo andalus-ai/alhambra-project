@@ -1,4 +1,6 @@
-import 'project_schedule.dart';
+import 'package:ky_project_core/ky_project_core.dart';
+
+import 'project_schedule_command_identity.dart';
 import 'project_schedule_dependency.dart';
 import 'project_schedule_id.dart';
 import 'project_schedule_task.dart';

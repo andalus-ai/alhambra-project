@@ -44,12 +44,76 @@ void main() {
     final found = await port.getSchedule(projectId: ProjectId('project-1'), scheduleId: ProjectScheduleId('schedule-1'));
     expect(found?.id, schedule.id);
 
-    final otherScope = ProjectScheduleSqliteReadPort(
+    // Shadow rows use the same Project and schedule selectors but belong to
+    // different trusted tenant/workspace partitions. The primary session must
+    // continue to resolve only its own revision.
+    final tenantShadow = ProjectSchedule(
+      id: ProjectScheduleId('schedule-1'),
+      projectId: ProjectId('project-1'),
+      revision: ProjectScheduleRevision('rev-tenant-shadow'),
+    );
+    final workspaceShadow = ProjectSchedule(
+      id: ProjectScheduleId('schedule-1'),
+      projectId: ProjectId('project-1'),
+      revision: ProjectScheduleRevision('rev-workspace-shadow'),
+    );
+    for (final row in [
+      ['tenant-b', 'workspace-a', tenantShadow],
+      ['tenant-a', 'workspace-b', workspaceShadow],
+    ]) {
+      database.execute(
+        'INSERT INTO alhambra_project_schedule '
+        '(tenant_id, workspace_id, project_id, schedule_id, revision, payload_version, payload_json) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [
+          row[0],
+          row[1],
+          'project-1',
+          'schedule-1',
+          (row[2] as ProjectSchedule).revision.value,
+          1,
+          const ProjectScheduleSqliteCodec().encode(row[2] as ProjectSchedule),
+        ],
+      );
+    }
+    final primaryAfterShadows = await port.getSchedule(
+      projectId: ProjectId('project-1'),
+      scheduleId: ProjectScheduleId('schedule-1'),
+    );
+    expect(primaryAfterShadows?.revision.value, 'rev-A');
+
+    final otherTenant = ProjectScheduleSqliteReadPort(
       database: database,
-      scope: ProjectScheduleSqliteScope(tenantId: 'tenant-b', workspaceId: 'workspace-b', principalId: 'user-b'),
+      scope: ProjectScheduleSqliteScope(
+        tenantId: 'tenant-b',
+        workspaceId: 'workspace-a',
+        principalId: 'user-b',
+      ),
       authorizeRead: ({required scope, required projectId}) async => true,
     );
-    expect(await otherScope.getSchedule(projectId: ProjectId('project-1'), scheduleId: ProjectScheduleId('schedule-1')), isNull);
+    final otherWorkspace = ProjectScheduleSqliteReadPort(
+      database: database,
+      scope: ProjectScheduleSqliteScope(
+        tenantId: 'tenant-a',
+        workspaceId: 'workspace-b',
+        principalId: 'user-c',
+      ),
+      authorizeRead: ({required scope, required projectId}) async => true,
+    );
+    expect(
+      (await otherTenant.getSchedule(
+        projectId: ProjectId('project-1'),
+        scheduleId: ProjectScheduleId('schedule-1'),
+      ))?.revision.value,
+      'rev-tenant-shadow',
+    );
+    expect(
+      (await otherWorkspace.getSchedule(
+        projectId: ProjectId('project-1'),
+        scheduleId: ProjectScheduleId('schedule-1'),
+      ))?.revision.value,
+      'rev-workspace-shadow',
+    );
   });
 
   test('authorization denial is not distinguishable from missing schedule', () async {

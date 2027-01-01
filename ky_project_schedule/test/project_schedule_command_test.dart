@@ -3,74 +3,124 @@ import 'package:ky_project_schedule/ky_project_schedule.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('ProjectScheduleIdempotencyKey', () {
-    test('normalizes whitespace and compares by value', () {
-      expect(
-        ProjectScheduleIdempotencyKey('  request-1 ').value,
-        'request-1',
-      );
-      expect(
-        ProjectScheduleIdempotencyKey('request-1'),
-        ProjectScheduleIdempotencyKey(' request-1 '),
-      );
-    });
+  ProjectScheduleCommandIdentityFixture fixture() =>
+      ProjectScheduleCommandIdentityFixture();
 
-    test('rejects an empty key', () {
-      expect(
-        () => ProjectScheduleIdempotencyKey('  '),
-        throwsArgumentError,
-      );
+  group('ProjectScheduleCommand identity', () {
+    test('normalizes opaque command and idempotency identifiers', () {
+      final commandId = ProjectScheduleCommandId(' command-1 ');
+      final key = ProjectScheduleIdempotencyKey(' retry-1 ');
+
+      expect(commandId.value, 'command-1');
+      expect(key.value, 'retry-1');
+      expect(commandId, ProjectScheduleCommandId('command-1'));
+      expect(key, ProjectScheduleIdempotencyKey('retry-1'));
+      expect(() => ProjectScheduleCommandId(' '), throwsArgumentError);
+      expect(() => ProjectScheduleIdempotencyKey(' '), throwsArgumentError);
     });
   });
 
-  group('schedule commands', () {
-    final schedule = ProjectSchedule(
-      id: ProjectScheduleId('schedule-1'),
-      projectId: ProjectId('project-1'),
-      revision: ProjectScheduleRevision('revision-1'),
-    );
-
-    test('create command carries immutable schedule and idempotency key', () {
-      final command = CreateProjectSchedule(
-        idempotencyKey: 'create-1',
-        schedule: schedule,
+  group('typed schedule commands', () {
+    test('validates progress bounds and carries optimistic revisions', () {
+      final f = fixture();
+      final command = SetProjectScheduleTaskProgress(
+        commandId: f.commandId,
+        idempotencyKey: f.key,
+        projectId: f.projectId,
+        scheduleId: f.scheduleId,
+        expectedScheduleRevision: f.scheduleRevision,
+        taskId: f.taskId,
+        expectedTaskRevision: f.taskRevision,
+        progressBasisPoints: 7500,
       );
 
-      expect(command.idempotencyKey.value, 'create-1');
-      expect(command.schedule, same(schedule));
+      expect(command.progressBasisPoints, 7500);
+      expect(command.expectedScheduleRevision, f.scheduleRevision);
+      expect(
+        () => SetProjectScheduleTaskProgress(
+          commandId: f.commandId,
+          idempotencyKey: f.key,
+          projectId: f.projectId,
+          scheduleId: f.scheduleId,
+          expectedScheduleRevision: f.scheduleRevision,
+          taskId: f.taskId,
+          expectedTaskRevision: f.taskRevision,
+          progressBasisPoints: 10001,
+        ),
+        throwsArgumentError,
+      );
     });
 
-    test('task mutation carries expected revision', () {
-      final task = ProjectScheduleTask(
-        id: ProjectScheduleTaskId('task-1'),
-        title: 'Prepare site',
-        revision: ProjectScheduleTaskRevision('task-revision-1'),
+    test('requires complete ordered date pairs', () {
+      final f = fixture();
+      final start = ProjectCalendarDate(year: 2026, month: 2, day: 3);
+      final finish = ProjectCalendarDate(year: 2026, month: 2, day: 2);
+      expect(
+        () => SetProjectScheduleTaskDates(
+          commandId: f.commandId,
+          idempotencyKey: f.key,
+          projectId: f.projectId,
+          scheduleId: f.scheduleId,
+          expectedScheduleRevision: f.scheduleRevision,
+          taskId: f.taskId,
+          expectedTaskRevision: f.taskRevision,
+          plannedStart: start,
+          plannedFinish: null,
+        ),
+        throwsArgumentError,
       );
-      final command = PutProjectScheduleTask(
-        idempotencyKey: 'put-task-1',
-        scheduleId: schedule.id,
-        expectedRevision: schedule.revision,
-        task: task,
+      expect(
+        () => SetProjectScheduleTaskDates(
+          commandId: f.commandId,
+          idempotencyKey: f.key,
+          projectId: f.projectId,
+          scheduleId: f.scheduleId,
+          expectedScheduleRevision: f.scheduleRevision,
+          taskId: f.taskId,
+          expectedTaskRevision: f.taskRevision,
+          plannedStart: start,
+          plannedFinish: finish,
+        ),
+        throwsArgumentError,
       );
-
-      expect(command.expectedRevision, schedule.revision);
-      expect(command.task, same(task));
     });
 
-    test('dependency commands preserve typed edge identity', () {
+    test('represents lifecycle and dependency commands', () {
+      final f = fixture();
+      final status = SetProjectScheduleTaskStatus(
+        commandId: f.commandId,
+        idempotencyKey: f.key,
+        projectId: f.projectId,
+        scheduleId: f.scheduleId,
+        expectedScheduleRevision: f.scheduleRevision,
+        taskId: f.taskId,
+        expectedTaskRevision: f.taskRevision,
+        status: ProjectScheduleTaskStatus.blocked,
+      );
       final edge = ProjectScheduleDependency(
-        predecessorTaskId: ProjectScheduleTaskId('task-a'),
-        successorTaskId: ProjectScheduleTaskId('task-b'),
+        predecessorTaskId: f.taskId,
+        successorTaskId: ProjectScheduleTaskId('task-2'),
       );
-      final command = AddProjectScheduleDependency(
-        idempotencyKey: 'add-edge-1',
-        scheduleId: schedule.id,
-        expectedRevision: schedule.revision,
+      final add = AddProjectScheduleDependency(
+        commandId: f.commandId,
+        idempotencyKey: f.key,
+        projectId: f.projectId,
+        scheduleId: f.scheduleId,
+        expectedScheduleRevision: f.scheduleRevision,
+        dependency: edge,
+      );
+      final remove = RemoveProjectScheduleDependency(
+        commandId: f.commandId,
+        idempotencyKey: f.key,
+        projectId: f.projectId,
+        scheduleId: f.scheduleId,
+        expectedScheduleRevision: f.scheduleRevision,
         dependency: edge,
       );
 
-      expect(command.dependency, same(edge));
-      expect(command.scheduleId, schedule.id);
+      expect(status.status, ProjectScheduleTaskStatus.blocked);
+      expect(add.dependency, edge);
+      expect(remove.dependency, edge);
     });
   });
 
@@ -107,4 +157,50 @@ void main() {
       );
     });
   });
+}
+    test('models applied, replayed, conflicts, missing and failure outcomes',
+        () {
+      final f = fixture();
+      final applied = ProjectScheduleCommandApplied(
+        scheduleRevision: ProjectScheduleRevision('schedule-r2'),
+        taskRevision: ProjectScheduleTaskRevision('task-r2'),
+      );
+      final replayed = ProjectScheduleCommandApplied(
+        scheduleRevision: ProjectScheduleRevision('schedule-r2'),
+        replayed: true,
+      );
+      final conflict = ProjectScheduleCommandRevisionConflict(
+        expectedScheduleRevision: f.scheduleRevision,
+        actualScheduleRevision: ProjectScheduleRevision('schedule-r2'),
+        expectedTaskRevision: f.taskRevision,
+        actualTaskRevision: ProjectScheduleTaskRevision('task-r2'),
+      );
+      const notFound = ProjectScheduleCommandNotFound();
+      const duplicateKey = ProjectScheduleCommandIdempotencyConflict();
+      const rejected = ProjectScheduleCommandRejected(
+        ProjectScheduleCommandFailureCode.invalidCommand,
+      );
+      const failed = ProjectScheduleCommandFailed(
+        ProjectScheduleCommandFailureCode.unavailable,
+      );
+
+      expect(applied.replayed, isFalse);
+      expect(replayed.replayed, isTrue);
+      expect(conflict.actualTaskRevision?.value, 'task-r2');
+      expect(notFound, isA<ProjectScheduleCommandResult>());
+      expect(duplicateKey, isA<ProjectScheduleCommandResult>());
+      expect(rejected.code, ProjectScheduleCommandFailureCode.invalidCommand);
+      expect(failed.code, ProjectScheduleCommandFailureCode.unavailable);
+    });
+  });
+}
+
+final class ProjectScheduleCommandIdentityFixture {
+  final commandId = ProjectScheduleCommandId('command-1');
+  final key = ProjectScheduleIdempotencyKey('retry-1');
+  final projectId = ProjectId('project-1');
+  final scheduleId = ProjectScheduleId('schedule-1');
+  final scheduleRevision = ProjectScheduleRevision('schedule-r1');
+  final taskId = ProjectScheduleTaskId('task-1');
+  final taskRevision = ProjectScheduleTaskRevision('task-r1');
 }
